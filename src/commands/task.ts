@@ -26,7 +26,11 @@ import {
 	trashTaskAndGetReadyLinkedTaskIds,
 	updateTask,
 } from "../core/task-board-mutations";
-import { isLiveTaskSessionSummary, isTerminalTaskSessionState } from "../core/task-session-state";
+import {
+	isLiveTaskSessionSummary,
+	isTerminalTaskSessionState,
+	type StopTaskSessionOptions,
+} from "../core/task-session-state";
 import { resolveProjectInputPath } from "../projects/project-path";
 import { loadWorkspaceContext, mutateWorkspaceState } from "../state/workspace-state";
 import type { RuntimeAppRouter } from "../trpc/app-router";
@@ -489,9 +493,10 @@ export type StopTaskSessionOutcome = { cleared: true } | { cleared: false; error
 async function stopTaskRuntimeSession(
 	runtimeClient: ReturnType<typeof createRuntimeTrpcClient>,
 	taskId: string,
+	options?: StopTaskSessionOptions,
 ): Promise<StopTaskSessionOutcome> {
 	try {
-		const result = await runtimeClient.runtime.stopTaskSession.mutate({ taskId });
+		const result = await runtimeClient.runtime.stopTaskSession.mutate({ taskId, requeue: options?.requeue });
 		if (result.ok || !result.error) {
 			return { cleared: true };
 		}
@@ -984,7 +989,7 @@ export async function moveTask(
 		!columnCanHaveLiveTaskSession(targetColumnId);
 	let sessionStopped = false;
 	if (leavesSessionBehind) {
-		const outcome = await stopTaskRuntimeSession(runtimeClient, input.taskId);
+		const outcome = await stopTaskRuntimeSession(runtimeClient, input.taskId, { requeue: true });
 		if (!outcome.cleared) {
 			throw new Error(
 				`Task "${input.taskId}" was left in "${formatTaskColumnForHumans(initialRecord.columnId)}" ` +

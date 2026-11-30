@@ -1466,7 +1466,7 @@ describe("createRuntimeApi startTaskSession", () => {
 			{ taskId: "task-1" },
 		);
 		expect(stopResponse.ok).toBe(true);
-		expect(clineTaskSessionService.stopTaskSession).toHaveBeenCalledWith("task-1");
+		expect(clineTaskSessionService.stopTaskSession).toHaveBeenCalledWith("task-1", { requeue: undefined });
 		expect(terminalManager.stopTaskSession).not.toHaveBeenCalled();
 	});
 

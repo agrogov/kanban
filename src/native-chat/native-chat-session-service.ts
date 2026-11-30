@@ -23,7 +23,7 @@ import type {
 	RuntimeTaskSessionSummary,
 	RuntimeTaskTurnCheckpoint,
 } from "../core/api-contract";
-import { isLiveTaskSessionState } from "../core/task-session-state";
+import { isLiveTaskSessionState, type StopTaskSessionOptions, settledStopState } from "../core/task-session-state";
 import { applyTaskSessionUsageUpdate, type TaskSessionUsageUpdate } from "../core/task-session-usage";
 import { getRuntimeHomePath } from "../state/workspace-state";
 import type { NativeChatBackend, StartNativeChatSessionRequest } from "./chat-backend";
@@ -308,7 +308,7 @@ export abstract class NativeChatSessionService implements NativeChatBackend {
 		return summary;
 	}
 
-	async stopTaskSession(taskId: string): Promise<RuntimeTaskSessionSummary | null> {
+	async stopTaskSession(taskId: string, options?: StopTaskSessionOptions): Promise<RuntimeTaskSessionSummary | null> {
 		const entry = await this.entryOrRebind(taskId);
 		if (!entry) {
 			return null;
@@ -319,8 +319,7 @@ export abstract class NativeChatSessionService implements NativeChatBackend {
 			return cloneSummary(entry.summary);
 		}
 		const summary = updateSummary(entry, {
-			state: "interrupted",
-			reviewReason: "interrupted",
+			...settledStopState(options),
 			exitCode: null,
 			pid: null,
 			lastOutputAt: now(),

@@ -59,7 +59,7 @@ export function createCompositeChatTaskSessionService(
 			}
 			return await cline.startTaskSession(request);
 		},
-		stopTaskSession: async (taskId) => (await ownerOfPersisted(taskId)).stopTaskSession(taskId),
+		stopTaskSession: async (taskId, options) => (await ownerOfPersisted(taskId)).stopTaskSession(taskId, options),
 		abortTaskSession: async (taskId) => (await ownerOfPersisted(taskId)).abortTaskSession(taskId),
 		cancelTaskTurn: async (taskId) => ownerOf(taskId).cancelTaskTurn(taskId),
 		sendTaskSessionInput: async (

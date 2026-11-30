@@ -255,6 +255,7 @@ export function parseTaskSessionStopRequest(value: unknown): RuntimeTaskSessionS
 	}
 	return {
 		taskId,
+		requeue: parsed.requeue,
 	};
 }
 

@@ -11,7 +11,7 @@ import type {
 	RuntimeTaskTurnCheckpoint,
 } from "../core/api-contract";
 import { isHomeAgentSessionId } from "../core/home-agent-session";
-import { isLiveTaskSessionState } from "../core/task-session-state";
+import { isLiveTaskSessionState, type StopTaskSessionOptions, settledStopState } from "../core/task-session-state";
 import { resolveHomeAgentAppendSystemPrompt } from "../prompts/append-system-prompt";
 import { captureTaskTurnCheckpoint, deleteTaskTurnCheckpointRef } from "../workspace/turn-checkpoints";
 import {
@@ -92,7 +92,7 @@ export interface ClineTaskSessionService {
 	onSummary(listener: (summary: RuntimeTaskSessionSummary) => void): () => void;
 	onMessage(listener: (taskId: string, message: ClineTaskMessage) => void): () => void;
 	startTaskSession(request: StartClineTaskSessionRequest): Promise<RuntimeTaskSessionSummary>;
-	stopTaskSession(taskId: string): Promise<RuntimeTaskSessionSummary | null>;
+	stopTaskSession(taskId: string, options?: StopTaskSessionOptions): Promise<RuntimeTaskSessionSummary | null>;
 	abortTaskSession(taskId: string): Promise<RuntimeTaskSessionSummary | null>;
 	cancelTaskTurn(taskId: string): Promise<RuntimeTaskSessionSummary | null>;
 	sendTaskSessionInput(
@@ -541,7 +541,7 @@ export class InMemoryClineTaskSessionService implements ClineTaskSessionService 
 		return cloneSummary(entry.summary);
 	}
 
-	async stopTaskSession(taskId: string): Promise<RuntimeTaskSessionSummary | null> {
+	async stopTaskSession(taskId: string, options?: StopTaskSessionOptions): Promise<RuntimeTaskSessionSummary | null> {
 		let entry = this.messageRepository.getTaskEntry(taskId);
 		if (!entry) {
 			// Runtime restarts can clear in-memory task entries while the SDK still has a persisted
@@ -561,8 +561,7 @@ export class InMemoryClineTaskSessionService implements ClineTaskSessionService 
 			return cloneSummary(entry.summary);
 		}
 		const summary = updateSummary(entry, {
-			state: "interrupted",
-			reviewReason: "interrupted",
+			...settledStopState(options),
 			exitCode: null,
 			lastOutputAt: now(),
 		});

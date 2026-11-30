@@ -10,6 +10,8 @@ import type {
 	RuntimeTaskTurnCheckpoint,
 } from "../core/api-contract";
 
+import type { StopTaskSessionOptions } from "../core/task-session-state";
+
 export interface StartNativeChatSessionRequest {
 	taskId: string;
 	cwd: string;
@@ -29,7 +31,7 @@ export interface NativeChatBackend {
 	onSummary(listener: (summary: RuntimeTaskSessionSummary) => void): () => void;
 	onMessage(listener: (taskId: string, message: ClineTaskMessage) => void): () => void;
 	startTaskSession(request: StartNativeChatSessionRequest): Promise<RuntimeTaskSessionSummary>;
-	stopTaskSession(taskId: string): Promise<RuntimeTaskSessionSummary | null>;
+	stopTaskSession(taskId: string, options?: StopTaskSessionOptions): Promise<RuntimeTaskSessionSummary | null>;
 	abortTaskSession(taskId: string): Promise<RuntimeTaskSessionSummary | null>;
 	cancelTaskTurn(taskId: string): Promise<RuntimeTaskSessionSummary | null>;
 	sendTaskSessionInput(

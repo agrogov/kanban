@@ -1122,6 +1122,11 @@ export type RuntimeTaskSessionStartResponse = z.infer<typeof runtimeTaskSessionS
 
 export const runtimeTaskSessionStopRequestSchema = z.object({
 	taskId: z.string(),
+	/**
+	 * The stop is part of requeueing the card, not an agent exit. The session settles as `idle`
+	 * instead of `interrupted`, which the board treats as "send the card to Done".
+	 */
+	requeue: z.boolean().optional(),
 });
 export type RuntimeTaskSessionStopRequest = z.infer<typeof runtimeTaskSessionStopRequestSchema>;
 

@@ -374,7 +374,7 @@ export function createRuntimeApi(deps: CreateRuntimeApiDependencies): RuntimeTrp
 			try {
 				const body = parseTaskSessionStopRequest(input);
 				const clineTaskSessionService = await deps.getScopedClineTaskSessionService(workspaceScope);
-				const clineSummary = await clineTaskSessionService.stopTaskSession(body.taskId);
+				const clineSummary = await clineTaskSessionService.stopTaskSession(body.taskId, { requeue: body.requeue });
 				if (clineSummary) {
 					return {
 						ok: true,

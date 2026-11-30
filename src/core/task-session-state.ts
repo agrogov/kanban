@@ -18,6 +18,25 @@ export function isLiveTaskSessionState(state: RuntimeTaskSessionState | null | u
 	return state != null && LIVE_TASK_SESSION_STATES.has(state);
 }
 
+export interface StopTaskSessionOptions {
+	/** The stop is part of requeueing the card, so it must not read as an agent exit. */
+	requeue?: boolean;
+}
+
+/**
+ * The state a stopped chat session settles into. A plain stop is an interruption, which the
+ * board answers by sending the card to Done; a requeue stop leaves the session `idle` so the
+ * card the CLI just moved back to backlog is not trashed by the web UI.
+ */
+export function settledStopState(options?: StopTaskSessionOptions): {
+	state: RuntimeTaskSessionState;
+	reviewReason: RuntimeTaskSessionSummary["reviewReason"];
+} {
+	return options?.requeue
+		? { state: "idle", reviewReason: null }
+		: { state: "interrupted", reviewReason: "interrupted" };
+}
+
 /** True when no agent can still be writing into the task worktree. */
 export function isTerminalTaskSessionState(state: RuntimeTaskSessionState | null | undefined): boolean {
 	return !isLiveTaskSessionState(state);

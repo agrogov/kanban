@@ -433,7 +433,7 @@ describe("moveTask", () => {
 
 		const result = await moveTask({ cwd: "/tmp/repo", taskId: "task-1", column: "backlog" }, harness.dependencies);
 
-		expect(harness.stopTaskSession).toHaveBeenCalledWith({ taskId: "task-1" });
+		expect(harness.stopTaskSession).toHaveBeenCalledWith({ taskId: "task-1", requeue: true });
 		// The stop must land before the board edit: a card in backlog can be started again, so
 		// moving first would open a window where two agents share one worktree.
 		expect(harness.getCallOrder()).toEqual(["stop", "move"]);
