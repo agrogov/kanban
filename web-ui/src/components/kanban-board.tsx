@@ -221,6 +221,16 @@ export function KanbanBoard({
 			}
 
 			const horizontalSteps = targetOrderIndex - sourceOrderIndex;
+			// The board can change underneath a running animation (the server's auto-review
+			// reconciler may trash the card first). A lifted card whose source column no
+			// longer holds it would otherwise stay stuck as a drag clone in the old column.
+			const isSourceColumnStale = () => findCardColumnId(latestDataRef.current.columns, taskId) !== sourceColumnId;
+			const cancelStaleDrag = (dragActions: { isActive: () => boolean; cancel: () => void }) => {
+				clearProgrammaticCardMoveInFlight(taskId);
+				if (dragActions.isActive()) {
+					dragActions.cancel();
+				}
+			};
 			programmaticCardMoveInFlightRef.current = move;
 			setProgrammaticCardMoveInFlight(move);
 			const preDrag = sensorApi.tryGetLock(taskId);
@@ -254,6 +264,10 @@ export function KanbanBoard({
 				const easeInOutCubic = (value: number) => (value < 0.5 ? 4 * value ** 3 : 1 - (-2 * value + 2) ** 3 / 2);
 				const animate = (frameTime: number) => {
 					if (!dragActions.isActive()) {
+						return;
+					}
+					if (isSourceColumnStale()) {
+						cancelStaleDrag(dragActions);
 						return;
 					}
 					try {
@@ -299,6 +313,10 @@ export function KanbanBoard({
 
 			const performStep = (stepIndex: number) => {
 				if (!dragActions.isActive()) {
+					return;
+				}
+				if (isSourceColumnStale()) {
+					cancelStaleDrag(dragActions);
 					return;
 				}
 				try {
