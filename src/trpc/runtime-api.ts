@@ -652,6 +652,14 @@ export function createRuntimeApi(deps: CreateRuntimeApiDependencies): RuntimeTrp
 					};
 				}
 				const requestedMode = body.mode;
+				// A model picked on the card applies from this message on, to a session that is
+				// already open too. Undefined leaves the task's model as it is.
+				const applyRequestedModel = async () => {
+					if (body.modelId !== undefined) {
+						await clineTaskSessionService.setTaskModel?.(body.taskId, body.modelId);
+					}
+				};
+				await applyRequestedModel();
 				let summary = await clineTaskSessionService.sendTaskSessionInput(
 					body.taskId,
 					body.text,
@@ -662,6 +670,7 @@ export function createRuntimeApi(deps: CreateRuntimeApiDependencies): RuntimeTrp
 					if (!isHomeAgentSessionId(body.taskId)) {
 						const reboundSummary = await clineTaskSessionService.rebindPersistedTaskSession(body.taskId);
 						if (reboundSummary) {
+							await applyRequestedModel();
 							summary = await clineTaskSessionService.sendTaskSessionInput(
 								body.taskId,
 								body.text,

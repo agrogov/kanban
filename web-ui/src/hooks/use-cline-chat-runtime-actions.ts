@@ -20,6 +20,8 @@ export interface ClineChatActionResult {
 export interface SendClineChatMessageOptions {
 	mode?: RuntimeTaskSessionMode;
 	images?: RuntimeTaskImage[];
+	/** Model chosen in the chat picker; `null` means the agent's default, omitted keeps the current one. */
+	modelId?: string | null;
 }
 
 interface UseClineChatRuntimeActionsInput {
@@ -57,6 +59,7 @@ export function useClineChatRuntimeActions({
 					text,
 					...(options?.images && options.images.length > 0 ? { images: options.images } : {}),
 					...(options?.mode ? { mode: options.mode } : {}),
+					...(options?.modelId !== undefined ? { modelId: options.modelId } : {}),
 				});
 				if (!payload.ok) {
 					return { ok: false, message: payload.error ?? "Task chat message failed." };

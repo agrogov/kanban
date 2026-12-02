@@ -131,6 +131,61 @@ describe("pi chat task session service", () => {
 		await service.dispose();
 	});
 
+	it("reopens the session on Pi's new default model at the next turn", async () => {
+		const { createSession, created, prompts } = createFakeFactory([
+			async (emit) => emit(assistantEnd("one")),
+			async (emit) => emit(assistantEnd("two")),
+			async (emit) => emit(assistantEnd("three")),
+		]);
+		let piDefault: string | null = "commandcode/flash";
+		const service = createPiChatTaskSessionService({
+			createSession,
+			stateDir,
+			readDefaultModel: async () => piDefault,
+		});
+		await service.startTaskSession({ taskId: "t1", cwd: "/w", prompt: "hi" });
+		await waitFor(() => service.getSummary("t1")?.state === "awaiting_review");
+
+		await service.sendTaskSessionInput("t1", "same default");
+		await waitFor(() => prompts.length === 2);
+		expect(created).toHaveLength(1);
+
+		piDefault = "deepseek/deepseek-flash";
+		await waitFor(() => service.getSummary("t1")?.state === "awaiting_review");
+		await service.sendTaskSessionInput("t1", "new default");
+		await waitFor(() => prompts.length === 3);
+		expect(created).toHaveLength(2);
+		expect(created[1]?.modelId).toBeNull();
+		await service.dispose();
+	});
+
+	it("reopens the session on a model picked in the chat, and keeps it until it changes", async () => {
+		const { createSession, created, prompts } = createFakeFactory([
+			async (emit) => emit(assistantEnd("one")),
+			async (emit) => emit(assistantEnd("two")),
+			async (emit) => emit(assistantEnd("three")),
+		]);
+		const service = createPiChatTaskSessionService({
+			createSession,
+			stateDir,
+			readDefaultModel: async () => "commandcode/flash",
+		});
+		await service.startTaskSession({ taskId: "t1", cwd: "/w", prompt: "hi" });
+		await waitFor(() => service.getSummary("t1")?.state === "awaiting_review");
+
+		await service.setTaskModel("t1", "deepseek/deepseek-flash");
+		await service.sendTaskSessionInput("t1", "switch");
+		await waitFor(() => prompts.length === 2);
+		expect(created.map((settings) => settings.modelId)).toEqual([null, "deepseek/deepseek-flash"]);
+
+		await waitFor(() => service.getSummary("t1")?.state === "awaiting_review");
+		await service.setTaskModel("t1", "deepseek/deepseek-flash");
+		await service.sendTaskSessionInput("t1", "same model");
+		await waitFor(() => prompts.length === 3);
+		expect(created).toHaveLength(2);
+		await service.dispose();
+	});
+
 	it("reports an assistant error as an error review", async () => {
 		const { createSession } = createFakeFactory([async (emit) => emit(assistantEnd("", "error", "rate limited"))]);
 		const service = createPiChatTaskSessionService({ createSession, stateDir });

@@ -329,6 +329,24 @@ export abstract class NativeChatSessionService implements NativeChatBackend {
 		return summary;
 	}
 
+	/**
+	 * Record the model the task's chat should use from now on (null: the agent's own default).
+	 * Backends that keep a live agent session apply it on the next turn.
+	 */
+	async setTaskModel(taskId: string, modelId: string | null): Promise<void> {
+		const settings = this.settingsByTaskId.get(taskId);
+		const next = modelId?.trim() || null;
+		if (!settings || settings.modelId === next) {
+			return;
+		}
+		settings.modelId = next;
+		const entry = this.repository.getTaskEntry(taskId);
+		if (entry && next) {
+			this.emitSummary(updateSummary(entry, { modelId: next }));
+		}
+		await this.persist(taskId);
+	}
+
 	async abortTaskSession(taskId: string): Promise<RuntimeTaskSessionSummary | null> {
 		return await this.stopTaskSession(taskId);
 	}

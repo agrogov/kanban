@@ -68,6 +68,8 @@ export function createCompositeChatTaskSessionService(
 			mode?: RuntimeTaskSessionMode,
 			images?: RuntimeTaskImage[],
 		) => ownerOf(taskId).sendTaskSessionInput(taskId, text, mode, images),
+		setTaskModel: async (taskId: string, modelId: string | null) =>
+			await ownerOf(taskId).setTaskModel?.(taskId, modelId),
 		reloadTaskSession: async (taskId) => (await ownerOfPersisted(taskId)).reloadTaskSession(taskId),
 		clearTaskSession: async (taskId) => ownerOf(taskId).clearTaskSession(taskId),
 		async rebindPersistedTaskSession(taskId) {

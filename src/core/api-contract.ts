@@ -1189,6 +1189,11 @@ export const runtimeTaskChatSendRequestSchema = z.object({
 	text: z.string(),
 	images: z.array(runtimeTaskImageSchema).optional(),
 	mode: runtimeTaskSessionModeSchema.optional(),
+	/**
+	 * The model the task's chat should use from this message on, as chosen on the card.
+	 * Omitted: keep the task's current model. Null or empty: the agent's own default.
+	 */
+	modelId: z.string().nullable().optional(),
 });
 export type RuntimeTaskChatSendRequest = z.infer<typeof runtimeTaskChatSendRequestSchema>;
 

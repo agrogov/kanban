@@ -101,6 +101,11 @@ export interface ClineTaskSessionService {
 		mode?: RuntimeTaskSessionMode,
 		images?: RuntimeTaskImage[],
 	): Promise<RuntimeTaskSessionSummary | null>;
+	/**
+	 * The model the task's chat should use from now on (null: the agent's default). Only the
+	 * native chat backends implement it; the Cline SDK path takes its model from launch settings.
+	 */
+	setTaskModel?(taskId: string, modelId: string | null): Promise<void>;
 	reloadTaskSession(taskId: string): Promise<RuntimeTaskSessionSummary | null>;
 	clearTaskSession(taskId: string): Promise<RuntimeTaskSessionSummary | null>;
 	rebindPersistedTaskSession(taskId: string): Promise<RuntimeTaskSessionSummary | null>;

@@ -39,6 +39,8 @@ export interface CreatePiChatTaskSessionServiceOptions {
 	stateDir?: string;
 	createSession?: CreatePiChatSession;
 	messageRepository?: ClineMessageRepository;
+	/** Pi's own default model as `provider/id`; defaults to reading Pi's settings.json. */
+	readDefaultModel?: () => Promise<string | null>;
 }
 
 export interface PiSessionSettings {
@@ -68,6 +70,11 @@ interface LiveSession {
 	 */
 	terminating: boolean;
 	reducerState: PiReducerState;
+	/**
+	 * The model reference `session` was opened for: the task's explicit model, else Pi's
+	 * default at open time. A turn that wants a different one reopens the session.
+	 */
+	modelRef: string | null;
 }
 
 /**
@@ -214,6 +221,7 @@ const createSdkSession: CreatePiChatSession = async (settings) => {
 class PiChatTaskSessionServiceImpl extends NativeChatSessionService {
 	private readonly sessionsDir: string;
 	private readonly createSession: CreatePiChatSession;
+	private readonly readDefaultModel: () => Promise<string | null>;
 	private readonly live = new Map<string, LiveSession>();
 
 	constructor(options: CreatePiChatTaskSessionServiceOptions) {
@@ -223,6 +231,7 @@ class PiChatTaskSessionServiceImpl extends NativeChatSessionService {
 		);
 		this.sessionsDir = join(options.stateDir ?? join(getRuntimeHomePath(), "pi-chat"), "sessions");
 		this.createSession = options.createSession ?? createSdkSession;
+		this.readDefaultModel = options.readDefaultModel ?? (() => readPiDefaultModel());
 	}
 
 	protected createInitialSessionId(): string {
@@ -250,6 +259,7 @@ class PiChatTaskSessionServiceImpl extends NativeChatSessionService {
 				stoppedByKanban: false,
 				terminating: false,
 				reducerState: createPiReducerState(),
+				modelRef: null,
 			};
 			this.live.set(taskId, live);
 		}
@@ -312,7 +322,17 @@ class PiChatTaskSessionServiceImpl extends NativeChatSessionService {
 		live.reducerState.turnOutputTokens = 0;
 		const turnStartedAt = Date.now();
 		try {
-			live.session ??= await this.openSession(taskId, entry, live);
+			// The model is resolved per turn, not once per session: the task's model can be
+			// changed from the chat, and Pi's default can change in its settings, while a
+			// session stays open. The session is reopened from its stored conversation then.
+			const modelRef = settings?.modelId ?? (await this.readDefaultModel());
+			if (live.session && live.modelRef !== modelRef) {
+				this.closeSession(live);
+			}
+			if (!live.session) {
+				live.session = await this.openSession(taskId, entry, live);
+				live.modelRef = modelRef;
+			}
 			const isFirstTurn = live.session.messages.length === 0;
 			const text = isFirstTurn && settings?.systemPrompt ? `${settings.systemPrompt}\n\n${turn.text}` : turn.text;
 			await live.session.prompt(text, {
@@ -342,9 +362,16 @@ class PiChatTaskSessionServiceImpl extends NativeChatSessionService {
 		}
 	}
 
-	private release(taskId: string, live: LiveSession): void {
+	private closeSession(live: LiveSession): void {
 		live.unsubscribe?.();
+		live.unsubscribe = null;
 		live.session?.dispose();
+		live.session = null;
+		live.modelRef = null;
+	}
+
+	private release(taskId: string, live: LiveSession): void {
+		this.closeSession(live);
 		if (this.live.get(taskId) === live) {
 			this.live.delete(taskId);
 		}

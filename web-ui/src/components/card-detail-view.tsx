@@ -10,7 +10,7 @@ import { type DiffLineComment, DiffViewerPanel } from "@/components/detail-panel
 import { FileTreePanel } from "@/components/detail-panels/file-tree-panel";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
-import type { ClineChatActionResult } from "@/hooks/use-cline-chat-runtime-actions";
+import type { ClineChatActionResult, SendClineChatMessageOptions } from "@/hooks/use-cline-chat-runtime-actions";
 import type { ClineChatMessage } from "@/hooks/use-cline-chat-session";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { ResizableBottomPane } from "@/resize/resizable-bottom-pane";
@@ -21,7 +21,6 @@ import { isNativeChatAgentSelected, isNativeClineAgentSelected } from "@/runtime
 import type {
 	RuntimeAgentId,
 	RuntimeConfigResponse,
-	RuntimeTaskSessionMode,
 	RuntimeTaskSessionSummary,
 	RuntimeWorkspaceChangesMode,
 } from "@/runtime/types";
@@ -401,7 +400,7 @@ export function CardDetailView({
 	onSendClineChatMessage?: (
 		taskId: string,
 		text: string,
-		options?: { mode?: RuntimeTaskSessionMode },
+		options?: SendClineChatMessageOptions,
 	) => Promise<ClineChatActionResult>;
 	onCancelClineChatTurn?: (taskId: string) => Promise<{ ok: boolean; message?: string }>;
 	onLoadClineChatMessages?: (taskId: string) => Promise<ClineChatMessage[] | null>;
@@ -657,7 +656,15 @@ export function CardDetailView({
 					reasoningEffort: reasoningEffort ?? "",
 				})
 			}
-			onSendMessage={onSendClineChatMessage}
+			onSendMessage={
+				onSendClineChatMessage && !isNativeClineAgentSelected(effectiveTaskAgentId)
+					? (taskId, text, options) =>
+							onSendClineChatMessage(taskId, text, {
+								...options,
+								modelId: selection.card.agentSettings?.modelId || null,
+							})
+					: onSendClineChatMessage
+			}
 			onCancelTurn={onCancelClineChatTurn}
 			onLoadMessages={onLoadClineChatMessages}
 			incomingMessages={streamedClineChatMessages}
